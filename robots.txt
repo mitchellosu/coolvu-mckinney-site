@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mitchellosu.github.io/coolvu-mckinney-site/sitemap.xml
