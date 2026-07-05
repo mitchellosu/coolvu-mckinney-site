@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
+    <loc>https://mitchellosu.github.io/coolvu-mckinney-site/our-work/</loc>
+    <lastmod>2026-07-05T16:00:21.805Z</lastmod>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://mitchellosu.github.io/coolvu-mckinney-site/about/</loc>
     <lastmod>2026-07-05T16:00:09.896Z</lastmod>
     <changefreq>weekly</changefreq>
