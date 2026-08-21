@@ -60,10 +60,10 @@ a{color:var(--accent-deep)}
 <div class="card">
   <h2>1. Pick your photos</h2>
   <div class="drop" id="drop">
-    <b>Click to choose JPEGs</b> or drag them here<br>
-    <span style="font-size:13px">JPG / JPEG only — PNG and HEIC don't carry EXIF GPS</span>
+    <b>Click to choose photos</b> or drag them here<br>
+    <span style="font-size:13px">JPEG, or iPhone HEIC — HEIC is converted to JPEG automatically</span>
   </div>
-  <input type="file" id="file" accept="image/jpeg" multiple hidden>
+  <input type="file" id="file" accept="image/*" multiple hidden>
   <ul class="files" id="list"></ul>
 </div>
 
@@ -124,6 +124,7 @@ a{color:var(--accent-deep)}
     <button class="btn btn-sm" id="clear" style="background:transparent;color:var(--ink-soft);border:1px solid var(--line)">Clear photos</button>
   </div>
   <div class="status" id="status"></div>
+  <ul class="files" id="results"></ul>
 </div>
 
 <p class="hint">Tip for Google Business Profile: upload the geotagged photos from a desktop browser. The Android/iOS app can re-encode uploads and drop EXIF.</p>
@@ -350,7 +351,7 @@ $('clear').addEventListener('click', ()=>{ files=[]; render(); $('status').textC
 
 function addFiles(list){
   for(const f of list){
-    if(!/jpe?g$/i.test(f.name) && f.type !== 'image/jpeg'){ continue; }
+    if(!/^image\//.test(f.type) && !/\.(jpe?g|heic|heif|png)$/i.test(f.name)) continue;
     files.push({file:f, url:URL.createObjectURL(f)});
   }
   render();
@@ -371,6 +372,48 @@ function render(){
 $('list').addEventListener('click', e=>{
   const b = e.target.closest('.x'); if(!b) return;
   files.splice(+b.dataset.i,1); render();
+});
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// iPhone photos are HEIC; decode via the browser and re-encode as JPEG so we
+// have a container that can actually hold EXIF. Safari decodes HEIC natively.
+async function toJpegBytes(file){
+  if(file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)){
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  let bmp;
+  try{
+    bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+  }catch(err){
+    throw new Error("this browser can't open that format — send it as a JPEG");
+  }
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  bmp.close && bmp.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  if(!blob) throw new Error('could not convert to JPEG');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+let results = [];
+function renderResults(){
+  $('results').innerHTML = results.map((r,i)=>`
+    <li>
+      <div class="meta">
+        <div class="name">${r.name.replace(/[<>&]/g,'')}</div>
+        <div class="coords">${r.coords}</div>
+      </div>
+      <button class="btn btn-sm" data-save="${i}">Save</button>
+    </li>`).join('');
+}
+$('results').addEventListener('click', e=>{
+  const b = e.target.closest('[data-save]'); if(!b) return;
+  const r = results[+b.dataset.save];
+  download(r.blob, r.name);
+  b.textContent = 'Saved';
 });
 
 function jitter(lat, lng){
@@ -405,10 +448,18 @@ $('go').addEventListener('click', async ()=>{
   const desc = $('place').value.trim();
 
   $('go').disabled = true;
+  results = []; renderResults();
   let n = 0;
   for(const f of files){
     $('status').textContent = `Writing ${++n} of ${files.length}…`;
-    const buf = new Uint8Array(await f.file.arrayBuffer());
+    let buf;
+    try{
+      buf = await toJpegBytes(f.file);
+    }catch(err){
+      $('status').textContent = `${f.file.name}: ${err.message}`;
+      $('go').disabled = false;
+      return;
+    }
     let lat = lat0, lng = lng0;
     if(hasGPS && $('jitter').checked && files.length > 1) [lat,lng] = jitter(lat0,lng0);
     try{
@@ -419,9 +470,17 @@ $('go').addEventListener('click', async ()=>{
         description: desc || null
       });
       const out = setExif(buf, app1);
-      const base = f.file.name.replace(/\.jpe?g$/i,'');
-      download(new Blob([out], {type:'image/jpeg'}), base + '-geo.jpg');
-      await new Promise(r=>setTimeout(r, 350)); // let the browser queue each download
+      const base = f.file.name.replace(/\.(jpe?g|heic|heif|png)$/i,'');
+      const blob = new Blob([out], {type:'image/jpeg'});
+      const name = base + '-geo.jpg';
+      results.push({name, blob, coords: hasGPS ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'date only'});
+      renderResults();
+      // Safari on iOS only allows a download inside a user gesture, so there we
+      // hand back Save buttons instead of firing the downloads ourselves.
+      if(!IS_IOS){
+        download(blob, name);
+        await new Promise(r=>setTimeout(r, 350)); // let the browser queue each download
+      }
     }catch(err){
       $('status').textContent = `${f.file.name}: ${err.message}`;
       $('go').disabled = false;
@@ -429,7 +488,8 @@ $('go').addEventListener('click', async ()=>{
     }
   }
   $('status').textContent = `Done — ${files.length} photo${files.length>1?'s':''} written.` +
-    (hasGPS ? ` Tagged at ${lat0.toFixed(5)}, ${lng0.toFixed(5)}.` : '');
+    (hasGPS ? ` Tagged at ${lat0.toFixed(5)}, ${lng0.toFixed(5)}.` : '') +
+    (IS_IOS ? ' Tap Save on each photo below.' : '');
   $('go').disabled = false;
 });
 </script>
