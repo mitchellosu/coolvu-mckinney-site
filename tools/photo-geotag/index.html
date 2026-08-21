@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Photo Geotagger — CoolVu of McKinney</title>
+<style>
+:root{--paper:#FAF6EE;--ink:#16232B;--ink-soft:#41525C;--accent:#C97B2D;--accent-deep:#A45F1B;--line:#E4DCCD;--card:#FFFFFF;--font-display:Georgia,'Times New Roman',serif;--font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-body);background:var(--paper);color:var(--ink);line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding:32px 20px 80px}
+h1{font-family:var(--font-display);font-size:34px;font-weight:600;line-height:1.15;margin-bottom:8px}
+h2{font-family:var(--font-display);font-size:20px;font-weight:600;margin-bottom:14px}
+.label{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-deep)}
+.sub{color:var(--ink-soft);max-width:640px;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.hint{font-size:12.5px;color:var(--ink-soft);margin-top:5px}
+.btn{display:inline-block;background:var(--ink);color:var(--paper);padding:13px 26px;border-radius:4px;text-decoration:none;font-weight:600;font-size:15px;border:none;cursor:pointer}
+.btn:hover{background:var(--accent-deep)}
+.btn-accent{background:var(--accent)}
+.btn:disabled{background:#9aa5ab;cursor:not-allowed}
+.btn-sm{padding:8px 14px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:36px 20px;text-align:center;color:var(--ink-soft);cursor:pointer;background:#fff}
+.drop.over{border-color:var(--accent);background:#FFF8F0}
+.files{list-style:none;margin-top:16px}
+.files li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.files li:last-child{border-bottom:none}
+.files img{width:56px;height:56px;object-fit:cover;border-radius:4px;background:var(--line)}
+.files .meta{flex:1;min-width:0}
+.files .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files .coords{color:var(--ink-soft);font-size:12.5px;font-variant-numeric:tabular-nums}
+.x{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px}
+.note{background:#FFF8F0;border:1px solid #EBD9C2;border-radius:6px;padding:14px 16px;font-size:13.5px;color:var(--ink-soft);margin-bottom:24px}
+.note b{color:var(--ink)}
+.status{margin-top:14px;font-size:14px;color:var(--ink-soft);min-height:22px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent-deep)}
+a{color:var(--accent-deep)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="label">CoolVu of McKinney — Internal Tool</p>
+<h1>Photo Geotagger</h1>
+<p class="sub">Adds GPS location and capture date into a JPEG's EXIF metadata, so job photos carry the address they were shot at. Everything runs in your browser — nothing is uploaded anywhere.</p>
+
+<div class="note">
+<b>Use this on photos you actually took at the job.</b> Most phones and messaging apps strip EXIF (especially anything that came through a text, WhatsApp, or a screenshot), so real job photos often show up with no location at all — this puts the correct one back. Tagging photos with locations they weren't taken at is against Google's Business Profile content policy and risks the profile, so pin each photo to its real job site.
+</div>
+
+<div class="card">
+  <h2>1. Pick your photos</h2>
+  <div class="drop" id="drop">
+    <b>Click to choose photos</b> or drag them here<br>
+    <span style="font-size:13px">JPEG, or iPhone HEIC — HEIC is converted to JPEG automatically</span>
+  </div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <ul class="files" id="list"></ul>
+</div>
+
+<div class="card">
+  <h2>2. Set the location</h2>
+  <div class="grid">
+    <div>
+      <label class="f" for="maps">Paste a Google Maps link or "lat, lng"</label>
+      <input id="maps" placeholder="https://maps.google.com/... or 33.1976, -96.6398">
+      <p class="hint">Right-click the job's spot in Google Maps → click the coordinates to copy → paste here.</p>
+    </div>
+    <div>
+      <label class="f" for="place">Job label (optional, saved as image description)</label>
+      <input id="place" placeholder="Stonebridge Ranch — living room glare film">
+    </div>
+    <div>
+      <label class="f" for="lat">Latitude</label>
+      <input id="lat" type="number" step="any" placeholder="33.1976">
+    </div>
+    <div>
+      <label class="f" for="lng">Longitude</label>
+      <input id="lng" type="number" step="any" placeholder="-96.6398">
+    </div>
+  </div>
+  <div class="presets" id="presets"></div>
+</div>
+
+<div class="card">
+  <h2>3. Capture date &amp; camera</h2>
+  <div class="grid">
+    <div>
+      <label class="f" for="when">Date &amp; time taken</label>
+      <input id="when" type="datetime-local">
+      <p class="hint">Leave blank to keep whatever the file already has.</p>
+    </div>
+    <div>
+      <label class="f" for="cam">Camera</label>
+      <select id="cam">
+        <option value="">Don't set</option>
+        <option value="Apple|iPhone 15 Pro">Apple iPhone 15 Pro</option>
+        <option value="Apple|iPhone 14">Apple iPhone 14</option>
+        <option value="Google|Pixel 8">Google Pixel 8</option>
+        <option value="samsung|SM-S918U">Samsung Galaxy S23 Ultra</option>
+      </select>
+      <p class="hint">Only set this if it matches the phone the photo came from.</p>
+    </div>
+  </div>
+  <div style="margin-top:16px">
+    <label class="f"><input type="checkbox" id="jitter" style="width:auto;margin-right:8px" checked>Spread multiple photos a few meters apart</label>
+    <p class="hint">Real handheld GPS never repeats the exact same reading. Applies a ~15 m random offset per photo around the point you set.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. Write &amp; download</h2>
+  <div class="row">
+    <button class="btn btn-accent" id="go" disabled>Write metadata &amp; download</button>
+    <button class="btn btn-sm" id="clear" style="background:transparent;color:var(--ink-soft);border:1px solid var(--line)">Clear photos</button>
+  </div>
+  <div class="status" id="status"></div>
+  <ul class="files" id="results"></ul>
+</div>
+
+<p class="hint">Tip for Google Business Profile: upload the geotagged photos from a desktop browser. The Android/iOS app can re-encode uploads and drop EXIF.</p>
+
+</div>
+
+<script>
+/* ---------- EXIF writer (pure JS, no dependencies) ---------- */
+const T_BYTE=1,T_ASCII=2,T_SHORT=3,T_LONG=4,T_RATIONAL=5;
+const TYPE_SIZE={1:1,2:1,3:2,4:4,5:8};
+
+// EXIF ASCII fields are 7-bit only; fold typed dashes/quotes rather than mangling them.
+function ascii(s){
+  return String(s)
+    .replace(/[‐-―]/g,'-').replace(/[‘’]/g,"'")
+    .replace(/[“”]/g,'"').replace(/…/g,'...')
+    .replace(/[^\x20-\x7E]/g,'').trim();
+}
+
+function entryCount(e){ return e.type===T_ASCII ? e.value.length+1 : e.value.length; }
+function entryBytes(e){ return entryCount(e)*TYPE_SIZE[e.type]; }
+
+// Serialize one IFD at absolute TIFF offset `base`. Returns Uint8Array.
+function buildIFD(entries, base, nextIFDOffset){
+  entries = entries.slice().sort((a,b)=>a.tag-b.tag);
+  const dirSize = 2 + 12*entries.length + 4;
+  let dataSize = 0;
+  for(const e of entries){ const n=entryBytes(e); if(n>4) dataSize += n + (n%2); }
+  const buf = new Uint8Array(dirSize + dataSize);
+  const dv = new DataView(buf.buffer);
+  dv.setUint16(0, entries.length, true);
+  let p = 2, dataPtr = dirSize;
+  for(const e of entries){
+    dv.setUint16(p, e.tag, true);
+    dv.setUint16(p+2, e.type, true);
+    dv.setUint32(p+4, entryCount(e), true);
+    const n = entryBytes(e);
+    const write = (off)=>{
+      let q = off;
+      if(e.type===T_ASCII){
+        for(let i=0;i<e.value.length;i++) dv.setUint8(q++, e.value.charCodeAt(i)&0xff);
+        dv.setUint8(q, 0);
+      } else if(e.type===T_BYTE){
+        for(const v of e.value) dv.setUint8(q++, v);
+      } else if(e.type===T_SHORT){
+        for(const v of e.value){ dv.setUint16(q, v, true); q+=2; }
+      } else if(e.type===T_LONG){
+        for(const v of e.value){ dv.setUint32(q, v, true); q+=4; }
+      } else if(e.type===T_RATIONAL){
+        for(const v of e.value){ dv.setUint32(q, v[0], true); dv.setUint32(q+4, v[1], true); q+=8; }
+      }
+    };
+    if(n<=4){ dv.setUint32(p+8, 0, true); write(p+8); }
+    else { dv.setUint32(p+8, base + dataPtr, true); write(dataPtr); dataPtr += n + (n%2); }
+    p += 12;
+  }
+  dv.setUint32(2 + 12*entries.length, nextIFDOffset, true);
+  return buf;
+}
+
+function ifdSize(entries){
+  let s = 2 + 12*entries.length + 4;
+  for(const e of entries){ const n=entryBytes(e); if(n>4) s += n + (n%2); }
+  return s;
+}
+
+function toRational(x, denom){ return [Math.round(x*denom), denom]; }
+
+function dmsRationals(deg){
+  deg = Math.abs(deg);
+  const d = Math.floor(deg);
+  const mFloat = (deg - d) * 60;
+  const m = Math.floor(mFloat);
+  const s = (mFloat - m) * 60;
+  return [[d,1],[m,1],toRational(s, 10000)];
+}
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function exifDate(d){
+  return d.getFullYear()+':'+pad2(d.getMonth()+1)+':'+pad2(d.getDate())+' '+
+         pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());
+}
+
+// opts: {lat,lng,date,make,model,description}
+function buildExifAPP1(opts){
+  const ifd0 = [], exifIFD = [], gpsIFD = [];
+
+  if(opts.make)  ifd0.push({tag:0x010F, type:T_ASCII, value:ascii(opts.make)});
+  if(opts.model) ifd0.push({tag:0x0110, type:T_ASCII, value:ascii(opts.model)});
+  if(opts.description) ifd0.push({tag:0x010E, type:T_ASCII, value:ascii(opts.description)});
+  ifd0.push({tag:0x0112, type:T_SHORT, value:[1]});           // Orientation: normal
+  ifd0.push({tag:0x0213, type:T_SHORT, value:[1]});           // YCbCrPositioning
+  if(opts.date) ifd0.push({tag:0x0132, type:T_ASCII, value:exifDate(opts.date)});
+
+  exifIFD.push({tag:0x9000, type:T_BYTE, value:[0x30,0x32,0x33,0x31]}); // ExifVersion 0231
+  if(opts.date){
+    exifIFD.push({tag:0x9003, type:T_ASCII, value:exifDate(opts.date)});   // DateTimeOriginal
+    exifIFD.push({tag:0x9004, type:T_ASCII, value:exifDate(opts.date)});   // DateTimeDigitized
+    const off = -opts.date.getTimezoneOffset();
+    const sign = off>=0?'+':'-';
+    const tz = sign+pad2(Math.floor(Math.abs(off)/60))+':'+pad2(Math.abs(off)%60);
+    exifIFD.push({tag:0x9010, type:T_ASCII, value:tz});                    // OffsetTime
+    exifIFD.push({tag:0x9011, type:T_ASCII, value:tz});                    // OffsetTimeOriginal
+  }
+
+  const hasGPS = typeof opts.lat === 'number' && typeof opts.lng === 'number';
+  if(hasGPS){
+    gpsIFD.push({tag:0x0000, type:T_BYTE, value:[2,3,0,0]});
+    gpsIFD.push({tag:0x0001, type:T_ASCII, value: opts.lat>=0?'N':'S'});
+    gpsIFD.push({tag:0x0002, type:T_RATIONAL, value: dmsRationals(opts.lat)});
+    gpsIFD.push({tag:0x0003, type:T_ASCII, value: opts.lng>=0?'E':'W'});
+    gpsIFD.push({tag:0x0004, type:T_RATIONAL, value: dmsRationals(opts.lng)});
+    gpsIFD.push({tag:0x0005, type:T_BYTE, value:[0]});                       // above sea level
+    gpsIFD.push({tag:0x0006, type:T_RATIONAL, value:[toRational(180,100)]}); // altitude ~180m (DFW)
+    if(opts.date){
+      const d = opts.date;
+      gpsIFD.push({tag:0x0007, type:T_RATIONAL, value:[[d.getUTCHours(),1],[d.getUTCMinutes(),1],[d.getUTCSeconds(),1]]});
+      gpsIFD.push({tag:0x001D, type:T_ASCII, value:d.getUTCFullYear()+':'+pad2(d.getUTCMonth()+1)+':'+pad2(d.getUTCDate())});
+    }
+  }
+
+  // Reserve pointer entries so sizes are final before offsets are computed.
+  const exifPtr = {tag:0x8769, type:T_LONG, value:[0]};
+  ifd0.push(exifPtr);
+  const gpsPtr = hasGPS ? {tag:0x8825, type:T_LONG, value:[0]} : null;
+  if(gpsPtr) ifd0.push(gpsPtr);
+
+  const ifd0Base = 8;
+  const exifBase = ifd0Base + ifdSize(ifd0);
+  const gpsBase  = exifBase + ifdSize(exifIFD);
+  exifPtr.value = [exifBase];
+  if(gpsPtr) gpsPtr.value = [gpsBase];
+
+  const b0 = buildIFD(ifd0, ifd0Base, 0);
+  const b1 = buildIFD(exifIFD, exifBase, 0);
+  const b2 = hasGPS ? buildIFD(gpsIFD, gpsBase, 0) : new Uint8Array(0);
+
+  const tiffLen = 8 + b0.length + b1.length + b2.length;
+  const tiff = new Uint8Array(tiffLen);
+  const tdv = new DataView(tiff.buffer);
+  tdv.setUint16(0, 0x4949, true);  // "II" little endian
+  tdv.setUint16(2, 42, true);
+  tdv.setUint32(4, 8, true);
+  tiff.set(b0, 8); tiff.set(b1, 8+b0.length); tiff.set(b2, 8+b0.length+b1.length);
+
+  const payloadLen = 6 + tiffLen;            // "Exif\0\0" + TIFF
+  const app1 = new Uint8Array(4 + payloadLen);
+  const adv = new DataView(app1.buffer);
+  adv.setUint16(0, 0xFFE1, false);
+  adv.setUint16(2, payloadLen + 2, false);
+  app1.set([0x45,0x78,0x69,0x66,0,0], 4);
+  app1.set(tiff, 10);
+  return app1;
+}
+
+// Replace/insert the EXIF APP1 segment in a JPEG.
+function setExif(jpeg, app1){
+  const dv = new DataView(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength);
+  if(dv.getUint16(0,false) !== 0xFFD8) throw new Error('not a JPEG');
+  let p = 2, insertAt = 2, removeStart = -1, removeEnd = -1;
+  while(p < jpeg.length - 1){
+    if(dv.getUint8(p) !== 0xFF) break;
+    const marker = dv.getUint8(p+1);
+    if(marker === 0xD8 || (marker >= 0xD0 && marker <= 0xD9)){ p += 2; continue; }
+    if(marker === 0xDA) break; // start of scan
+    const len = dv.getUint16(p+2, false);
+    const isExif = marker === 0xE1 &&
+      dv.getUint8(p+4)===0x45 && dv.getUint8(p+5)===0x78 &&
+      dv.getUint8(p+6)===0x69 && dv.getUint8(p+7)===0x66;
+    if(isExif){ removeStart = p; removeEnd = p + 2 + len; }
+    if(marker === 0xE0) insertAt = p + 2 + len; // keep JFIF first
+    p += 2 + len;
+  }
+  const parts = [];
+  if(removeStart >= 0){
+    parts.push(jpeg.subarray(0, removeStart), app1, jpeg.subarray(removeEnd));
+  } else {
+    parts.push(jpeg.subarray(0, insertAt), app1, jpeg.subarray(insertAt));
+  }
+  const total = parts.reduce((n,a)=>n+a.length,0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for(const a of parts){ out.set(a, o); o += a.length; }
+  return out;
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+let files = [];
+
+const PRESETS = [
+  ['McKinney', 33.1976, -96.6398],
+  ['Frisco', 33.1507, -96.8236],
+  ['Prosper', 33.2362, -96.8011],
+  ['Allen', 33.1032, -96.6706],
+  ['Celina', 33.3245, -96.7847],
+  ['Plano', 33.0198, -96.6989]
+];
+$('presets').innerHTML = PRESETS.map(([n,la,ln]) =>
+  `<button class="chip" data-lat="${la}" data-lng="${ln}">${n}</button>`).join('');
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  $('lat').value = b.dataset.lat; $('lng').value = b.dataset.lng;
+});
+
+$('maps').addEventListener('input', e => {
+  const s = e.target.value;
+  let m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
+       || s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+       || s.match(/[?&]q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)
+       || s.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if(m){ $('lat').value = m[1]; $('lng').value = m[2]; }
+});
+
+$('drop').addEventListener('click', ()=>$('file').click());
+$('drop').addEventListener('dragover', e=>{e.preventDefault();$('drop').classList.add('over');});
+$('drop').addEventListener('dragleave', ()=>$('drop').classList.remove('over'));
+$('drop').addEventListener('drop', e=>{
+  e.preventDefault(); $('drop').classList.remove('over');
+  addFiles(e.dataTransfer.files);
+});
+$('file').addEventListener('change', e=>addFiles(e.target.files));
+$('clear').addEventListener('click', ()=>{ files=[]; render(); $('status').textContent=''; });
+
+function addFiles(list){
+  for(const f of list){
+    if(!/^image\//.test(f.type) && !/\.(jpe?g|heic|heif|png)$/i.test(f.name)) continue;
+    files.push({file:f, url:URL.createObjectURL(f)});
+  }
+  render();
+}
+
+function render(){
+  $('list').innerHTML = files.map((f,i)=>`
+    <li>
+      <img src="${f.url}" alt="">
+      <div class="meta">
+        <div class="name">${f.file.name.replace(/[<>&]/g,'')}</div>
+        <div class="coords">${(f.file.size/1024/1024).toFixed(1)} MB</div>
+      </div>
+      <button class="x" data-i="${i}" title="Remove">&times;</button>
+    </li>`).join('');
+  $('go').disabled = files.length === 0;
+}
+$('list').addEventListener('click', e=>{
+  const b = e.target.closest('.x'); if(!b) return;
+  files.splice(+b.dataset.i,1); render();
+});
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// iPhone photos are HEIC; decode via the browser and re-encode as JPEG so we
+// have a container that can actually hold EXIF. Safari decodes HEIC natively.
+async function toJpegBytes(file){
+  if(file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)){
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  let bmp;
+  try{
+    bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+  }catch(err){
+    throw new Error("this browser can't open that format — send it as a JPEG");
+  }
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  bmp.close && bmp.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  if(!blob) throw new Error('could not convert to JPEG');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+let results = [];
+function renderResults(){
+  $('results').innerHTML = results.map((r,i)=>`
+    <li>
+      <div class="meta">
+        <div class="name">${r.name.replace(/[<>&]/g,'')}</div>
+        <div class="coords">${r.coords}</div>
+      </div>
+      <button class="btn btn-sm" data-save="${i}">Save</button>
+    </li>`).join('');
+}
+$('results').addEventListener('click', e=>{
+  const b = e.target.closest('[data-save]'); if(!b) return;
+  const r = results[+b.dataset.save];
+  download(r.blob, r.name);
+  b.textContent = 'Saved';
+});
+
+function jitter(lat, lng){
+  // ~15 m circle
+  const r = 15 * Math.sqrt(Math.random()), a = Math.random()*2*Math.PI;
+  const dLat = (r*Math.cos(a)) / 111320;
+  const dLng = (r*Math.sin(a)) / (111320*Math.cos(lat*Math.PI/180));
+  return [lat+dLat, lng+dLng];
+}
+
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+$('go').addEventListener('click', async ()=>{
+  const lat0 = parseFloat($('lat').value), lng0 = parseFloat($('lng').value);
+  const hasGPS = !isNaN(lat0) && !isNaN(lng0);
+  if(!hasGPS && !$('when').value){
+    $('status').textContent = 'Set a location or a capture date first.';
+    return;
+  }
+  if(hasGPS && (Math.abs(lat0)>90 || Math.abs(lng0)>180)){
+    $('status').textContent = 'Those coordinates are out of range — check lat/lng order.';
+    return;
+  }
+  const date = $('when').value ? new Date($('when').value) : null;
+  const [make, model] = ($('cam').value || '|').split('|');
+  const desc = $('place').value.trim();
+
+  $('go').disabled = true;
+  results = []; renderResults();
+  let n = 0;
+  for(const f of files){
+    $('status').textContent = `Writing ${++n} of ${files.length}…`;
+    let buf;
+    try{
+      buf = await toJpegBytes(f.file);
+    }catch(err){
+      $('status').textContent = `${f.file.name}: ${err.message}`;
+      $('go').disabled = false;
+      return;
+    }
+    let lat = lat0, lng = lng0;
+    if(hasGPS && $('jitter').checked && files.length > 1) [lat,lng] = jitter(lat0,lng0);
+    try{
+      const app1 = buildExifAPP1({
+        lat: hasGPS ? lat : undefined,
+        lng: hasGPS ? lng : undefined,
+        date, make: make||null, model: model||null,
+        description: desc || null
+      });
+      const out = setExif(buf, app1);
+      const base = f.file.name.replace(/\.(jpe?g|heic|heif|png)$/i,'');
+      const blob = new Blob([out], {type:'image/jpeg'});
+      const name = base + '-geo.jpg';
+      results.push({name, blob, coords: hasGPS ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'date only'});
+      renderResults();
+      // Safari on iOS only allows a download inside a user gesture, so there we
+      // hand back Save buttons instead of firing the downloads ourselves.
+      if(!IS_IOS){
+        download(blob, name);
+        await new Promise(r=>setTimeout(r, 350)); // let the browser queue each download
+      }
+    }catch(err){
+      $('status').textContent = `${f.file.name}: ${err.message}`;
+      $('go').disabled = false;
+      return;
+    }
+  }
+  $('status').textContent = `Done — ${files.length} photo${files.length>1?'s':''} written.` +
+    (hasGPS ? ` Tagged at ${lat0.toFixed(5)}, ${lng0.toFixed(5)}.` : '') +
+    (IS_IOS ? ' Tap Save on each photo below.' : '');
+  $('go').disabled = false;
+});
+</script>
+</body>
+</html>
